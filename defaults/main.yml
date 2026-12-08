@@ -24,5 +24,10 @@ keepalived_authentication_password: "password"
 #   "VRRP_1": "192.168.1.5"
 keepalived_unicast_src_ips: {}
 
+# Unicast IPv6 source addresses per instance name (optional, defaults to ansible_default_ipv6.address)
+# keepalived_unicast_src_ipv6s:
+#   "VRRP_1": "2001:db8::5"
+keepalived_unicast_src_ipv6s: {}
+
 keepalived_track_process: "false"
 #keepalived_track_process_name: "Set this to the name of the process to track"

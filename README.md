@@ -32,6 +32,9 @@ ansible-galaxy role install Panzer1119.keepalived-setup
   - Example: `{ "AdGuardHome_eth0": "192.168.10.5", "AdGuardHome_eth1": "10.20.30.5" }`
   - Unicast peers are auto-computed from the `master` and `backup` inventory groups
 
+- `keepalived_unicast_src_ipv6s`: Dictionary mapping IPv6 instance names to unicast source IPv6 addresses per host (optional). If not specified, defaults to `ansible_default_ipv6.address` when available. Configure this on each host to ensure IPv6 peers are computed correctly.
+  - Example: `{ "AdGuardHome_eth0": "2001:db8::5" }`
+
 - `keepalived_advert_interval`: Default advertisement interval for all instances (default: `1`)
 - `keepalived_authentication_password`: Default authentication password for all instances (default: `"password"`)
 - `keepalived_track_process`: Whether to track a process for Keepalived (default: `false`)
@@ -79,9 +82,11 @@ In your inventory file (e.g., `host_vars/node1.yml`), define a dict mapping inst
 keepalived_unicast_src_ips:
   "AdGuardHome_eth0": "192.168.10.5"
   "AdGuardHome_eth1": "10.20.30.5"
+keepalived_unicast_src_ipv6s:
+  "AdGuardHome_eth0": "2001:db8:1::5"
 ```
 
-If not specified, the role defaults to using `ansible_host` for all instances.
+For IPv4 instances, the role defaults to `ansible_host`; for IPv6 instances, it defaults to `ansible_default_ipv6.address` when available. IPv6 source addresses and peers must be IPv6.
 
 ### Unicast peers auto-computation
 
