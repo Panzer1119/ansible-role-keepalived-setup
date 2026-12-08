@@ -13,10 +13,10 @@ ansible-galaxy role install Panzer1119.keepalived-setup
 - `install_keepalived`: Whether to install Keepalived (default: `true`)
 - `configure_keepalived`: Whether to configure Keepalived (default: `true`)
 
-- `keepalived_instance_name`: Global instance name prefix (default: `"VRRP"`). Used to auto-generate instance names if not specified (e.g., `"VRRP_eth0"`).
+- `keepalived_instance_name`: Global instance name prefix (default: `"VRRP"`). Used to auto-generate instance names if not specified (e.g., `"VRRP_eth0"` for IPv4 and `"VRRP_eth0_IPv6"` for IPv6).
 
 - `keepalived_instances`: **Required.** List of VRRP instances. Each instance supports:
-  - `name`: Instance name (optional, defaults to `keepalived_instance_name_interface`)
+  - `name`: Instance name (optional, defaults to `keepalived_instance_name_interface`; auto-generated IPv6 names get an `_IPv6` suffix). Names must be unique.
   - `interface`: Network interface (required)
   - `virtual_ipaddress`: List of virtual IP addresses (required, at least one)
   - `virtual_router_id`: Virtual router ID (default: `1`)
@@ -25,14 +25,14 @@ ansible-galaxy role install Panzer1119.keepalived-setup
   - `priority`: Priority (uses computed MASTER/BACKUP priority)
   - `state`: VRRP state, `MASTER` or `BACKUP` (computed from inventory groups)
   - `advert_interval`: Advertisement interval (default: `1`)
-  - `authentication_password`: Auth password (default: `"password"`)
+  - `authentication_password`: Auth password for VRRPv2 instances (default: `"password"`); omitted for VRRPv3, which does not use this authentication block.
   - `unicast_peers`: List of peer IPs (computed from master/backup groups)
 
 - `keepalived_unicast_src_ips`: Dictionary mapping instance names to unicast source IPs per host (optional). If not specified, defaults to `ansible_host` for all instances.
   - Example: `{ "AdGuardHome_eth0": "192.168.10.5", "AdGuardHome_eth1": "10.20.30.5" }`
   - Unicast peers are auto-computed from the `master` and `backup` inventory groups
 
-- `keepalived_unicast_src_ipv6s`: Dictionary mapping IPv6 instance names to unicast source IPv6 addresses per host (optional). If not specified, defaults to `ansible_default_ipv6.address` when available. Configure this on each host to ensure IPv6 peers are computed correctly.
+- `keepalived_unicast_src_ipv6s`: Dictionary mapping the normal (unsuffixed) instance names to unicast source IPv6 addresses per host (optional). The role adds `_IPv6` only to the generated Keepalived instance name; map keys remain unsuffixed. If not specified, defaults to `ansible_default_ipv6.address` when available. Configure this on each host to ensure IPv6 peers are computed correctly.
   - Example: `{ "AdGuardHome_eth0": "2001:db8::5" }`
 
 - `keepalived_advert_interval`: Default advertisement interval for all instances (default: `1`)
@@ -71,7 +71,7 @@ ansible-galaxy role install Panzer1119.keepalived-setup
     - ansible-role-keepalived-setup
 ```
 
-Note: The instances above will be named `AdGuardHome_eth0` and `AdGuardHome_eth1` respectively.
+Note: Auto-generated names will be `AdGuardHome_eth0`, `AdGuardHome_eth1`, and `AdGuardHome_eth0_IPv6` respectively.
 
 ### Specifying unicast IPs per instance per host
 

@@ -27,10 +27,12 @@ vrrp_instance {{ instance.name }} {
     {{ instance.unicast_peers | sort | join('\n    ') }}
   }
 
+{% if instance.version | int == 2 %}
   authentication {
     auth_type PASS
     auth_pass {{ instance.authentication_password }}
   }
+{% endif %}
 
   virtual_ipaddress {
     {{ instance.virtual_ipaddress | sort | join('\n    ') }}

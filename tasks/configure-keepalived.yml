@@ -27,14 +27,15 @@
   set_fact:
     keepalived_instances_effective: "{{ keepalived_instances_effective | default([]) + [_instance_normalized] }}"
   vars:
-    _instance_name: "{{ item.name | default(keepalived_instance_name + '_' + item.interface) }}"
     _instance_is_ipv6: "{{ ':' in (item.virtual_ipaddress | default([]) | first | default('') | string) }}"
-    _unicast_src_ip: "{{ keepalived_unicast_src_ipv6s.get(_instance_name, ansible_default_ipv6.address | default('')) if _instance_is_ipv6 else keepalived_unicast_src_ips.get(_instance_name, ansible_host) }}"
+    _instance_name_base: "{{ item.name | default(keepalived_instance_name + '_' + item.interface) }}"
+    _instance_name: "{{ _instance_name_base + '_IPv6' if _instance_is_ipv6 and item.name is not defined and not _instance_name_base.endswith('_IPv6') else _instance_name_base }}"
+    _unicast_src_ip: "{{ keepalived_unicast_src_ipv6s.get(_instance_name_base, ansible_default_ipv6.address | default('')) if _instance_is_ipv6 else keepalived_unicast_src_ips.get(_instance_name_base, ansible_host) }}"
     # IPv6 instances use the IPv6 map or default IPv6 fact; IPv4 instances use the existing IPv4 map or ansible_host.
     _unicast_peers_master: |-
       {%- set peers = [] -%}
       {%- for host in groups['master'] -%}
-        {%- set peer_ip = hostvars[host].get('keepalived_unicast_src_ipv6s', {}).get(_instance_name, hostvars[host].get('ansible_default_ipv6', {}).get('address')) if _instance_is_ipv6 else hostvars[host].get('keepalived_unicast_src_ips', {}).get(_instance_name, hostvars[host].get('ansible_host')) -%}
+        {%- set peer_ip = hostvars[host].get('keepalived_unicast_src_ipv6s', {}).get(_instance_name_base, hostvars[host].get('ansible_default_ipv6', {}).get('address')) if _instance_is_ipv6 else hostvars[host].get('keepalived_unicast_src_ips', {}).get(_instance_name_base, hostvars[host].get('ansible_host')) -%}
         {%- if peer_ip -%}
           {%- set _ = peers.append(peer_ip) -%}
         {%- endif -%}
@@ -43,7 +44,7 @@
     _unicast_peers_backup: |-
       {%- set peers = [] -%}
       {%- for host in groups['backup'] -%}
-        {%- set peer_ip = hostvars[host].get('keepalived_unicast_src_ipv6s', {}).get(_instance_name, hostvars[host].get('ansible_default_ipv6', {}).get('address')) if _instance_is_ipv6 else hostvars[host].get('keepalived_unicast_src_ips', {}).get(_instance_name, hostvars[host].get('ansible_host')) -%}
+        {%- set peer_ip = hostvars[host].get('keepalived_unicast_src_ipv6s', {}).get(_instance_name_base, hostvars[host].get('ansible_default_ipv6', {}).get('address')) if _instance_is_ipv6 else hostvars[host].get('keepalived_unicast_src_ips', {}).get(_instance_name_base, hostvars[host].get('ansible_host')) -%}
         {%- if peer_ip -%}
           {%- set _ = peers.append(peer_ip) -%}
         {%- endif -%}
@@ -67,6 +68,7 @@
 - name: "Validate Keepalived instances"
   assert:
     that:
+      - keepalived_instances_effective | map(attribute='name') | list | unique | length == keepalived_instances_effective | length
       - item.name is defined
       - item.interface is defined
       - item.virtual_ipaddress is defined
@@ -85,7 +87,7 @@
         (item.virtual_ipaddress | select('search', ':') | list | length == 0)
         or
         (item.unicast_peers | select('search', ':') | list | length == item.unicast_peers | length)
-    fail_msg: "Each instance needs name, interface, and at least one virtual_ipaddress entry. Use one address family per instance; IPv6 requires VRRP version 3 and IPv6 unicast source/peer addresses."
+    fail_msg: "Instance names must be unique. Each instance needs name, interface, and at least one virtual_ipaddress entry. Use one address family per instance; IPv6 requires VRRP version 3 and IPv6 unicast source/peer addresses."
   loop: "{{ keepalived_instances_effective }}"
 
 - name: "Create Keepalived configuration file"
