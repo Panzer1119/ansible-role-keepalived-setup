@@ -20,6 +20,8 @@ ansible-galaxy role install Panzer1119.keepalived-setup
   - `interface`: Network interface (required)
   - `virtual_ipaddress`: List of virtual IP addresses (required, at least one)
   - `virtual_router_id`: Virtual router ID (default: `1`)
+  - `version`: VRRP version (automatically set to `3` for IPv6 virtual addresses and `2` for IPv4; IPv6 requires version `3`)
+  - All virtual addresses in one instance must use the same IP family; use separate instances for IPv4 and IPv6.
   - `priority`: Priority (uses computed MASTER/BACKUP priority)
   - `state`: VRRP state, `MASTER` or `BACKUP` (computed from inventory groups)
   - `advert_interval`: Advertisement interval (default: `1`)
@@ -54,6 +56,10 @@ ansible-galaxy role install Panzer1119.keepalived-setup
         virtual_router_id: 52
         virtual_ipaddress:
           - "10.20.30.10/24"
+      - interface: "eth0"
+        virtual_router_id: 53
+        virtual_ipaddress:
+          - "2001:db8:1::10/64"
     keepalived_advert_interval: "1"
     keepalived_authentication_password: "password"
     keepalived_track_process: true

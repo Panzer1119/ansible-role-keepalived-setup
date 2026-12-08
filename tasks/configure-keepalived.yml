@@ -52,6 +52,7 @@
       name: "{{ _instance_name }}"
       interface: "{{ item.interface }}"
       virtual_router_id: "{{ item.virtual_router_id | default(keepalived_virtual_router_id | default(1)) }}"
+      version: "{{ item.version | default(3 if ':' in (item.virtual_ipaddress | default([]) | first | default('') | string) else 2) }}"
       advert_interval: "{{ item.advert_interval | default(keepalived_advert_interval | default(1)) }}"
       authentication_password: "{{ item.authentication_password | default(keepalived_authentication_password | default('password')) }}"
       virtual_ipaddress: "{{ item.virtual_ipaddress | default([]) }}"
@@ -68,7 +69,14 @@
       - item.interface is defined
       - item.virtual_ipaddress is defined
       - item.virtual_ipaddress | length > 0
-    fail_msg: "Each Keepalived instance needs name, interface, and at least one virtual_ipaddress entry."
+      - >-
+        (item.virtual_ipaddress | select('search', ':') | list | length == 0)
+        or
+        (item.virtual_ipaddress | select('search', ':') | list | length == item.virtual_ipaddress | length)
+      - >-
+        (item.virtual_ipaddress | select('search', ':') | list | length == 0)
+        or item.version | int == 3
+    fail_msg: "Each Keepalived instance needs name, interface, and at least one virtual_ipaddress entry; addresses must use one IP family, and IPv6 requires VRRP version 3."
   loop: "{{ keepalived_instances_effective }}"
 
 - name: "Create Keepalived configuration file"

@@ -18,6 +18,7 @@ vrrp_instance {{ instance.name }} {
   state {{ instance.state }}
   interface {{ instance.interface }}
   virtual_router_id {{ instance.virtual_router_id }}
+  version {{ instance.version }}
   priority {{ instance.priority }}
   advert_int {{ instance.advert_interval }}
 
